@@ -65,7 +65,7 @@ def ask_gigachat(messages, facts):
         )
 
     chat = Chat(
-        model="GigaChat-3-Ultra",
+        model="GigaChat-2",
         messages=giga_messages,
     )
 
@@ -125,7 +125,6 @@ def ask_capricorn(messages, facts):
         answer = ask_ollama(messages, facts)
         print("[Провайдер] Ответ получен от Ollama (резервный вариант).")
         return answer
-
 
 
 def main():
