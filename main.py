@@ -43,7 +43,7 @@ def build_system_prompt(facts):
     )
 
 
-def ask_gigachat(messages, facts):
+def ask_gigachat(messages, facts, client):
     role_map = {
         "user": MessagesRole.USER,
         "assistant": MessagesRole.ASSISTANT,
@@ -69,13 +69,7 @@ def ask_gigachat(messages, facts):
         messages=giga_messages,
     )
 
-    with GigaChat(
-        base_url=os.getenv("GIGACHAT_BASE_URL"),
-        credentials=os.getenv("GIGACHAT_CREDENTIALS"),
-        scope=os.getenv("GIGACHAT_SCOPE"),
-        ca_bundle_file=os.getenv("GIGACHAT_CA_BUNDLE_FILE"),
-    ) as client:
-        response = client.chat(chat)
+    response = client.chat(chat)
 
     return response.choices[0].message.content.strip()
 
@@ -101,7 +95,7 @@ def ask_ollama(messages, facts):
     return response.json()["message"]["content"].strip()
 
 
-def ask_capricorn(messages, facts):
+def ask_capricorn(messages, facts, giga_client=None):
     provider = os.getenv("LLM_PROVIDER", "gigachat").strip().lower()
 
     if provider == "ollama":
@@ -114,7 +108,7 @@ def ask_capricorn(messages, facts):
         )
 
     try:
-        answer = ask_gigachat(messages, facts)
+        answer = ask_gigachat(messages, facts, giga_client)
         print("\n[Провайдер] Ответ получен от GigaChat.")
         return answer
     except Exception as error:
@@ -127,8 +121,8 @@ def ask_capricorn(messages, facts):
         return answer
 
 
-def main():
-    init_db()
+
+def run_chat(giga_client):
     messages = get_last_messages(CONTEXT_LIMIT)
     print("Commands: /clear — очистить память, /facts — показать факты, /e (или 'выход') — выйти.\n")
 
@@ -176,7 +170,7 @@ def main():
             print(f"\nНе удалось обновить факты памяти: {error}\n")
 
         try:
-            answer = ask_capricorn([*messages, user_data], get_all_facts())
+            answer = ask_capricorn([*messages, user_data], get_all_facts(), giga_client)
         except Exception as error:
             print(f"\nОшибка запроса к моделям: {error}\n")
             continue
@@ -192,6 +186,24 @@ def main():
 
         print(f"\nCapricorn: {answer}\n")
 
+def main():
+    init_db()
+    provider = os.getenv("LLM_PROVIDER", "gigachat").strip().lower()
+
+    if provider == "ollama":
+        run_chat(None)
+    elif provider == "gigachat":
+        with GigaChat(
+            base_url=os.getenv("GIGACHAT_BASE_URL"),
+            credentials=os.getenv("GIGACHAT_CREDENTIALS"),
+            scope=os.getenv("GIGACHAT_SCOPE"),
+            ca_bundle_file=os.getenv("GIGACHAT_CA_BUNDLE_FILE"),
+        ) as giga_client:
+            run_chat(giga_client)
+    else:
+        raise ValueError(
+            f"Неизвестный LLM_PROVIDER: {provider}. Используй gigachat или ollama."
+        )
 
 if __name__ == "__main__":
     main()
