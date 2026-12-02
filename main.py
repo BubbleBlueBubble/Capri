@@ -166,7 +166,7 @@ def run_chat(giga_client):
                 )
                 print(f"Запомнила: {fact['key']} — {fact['value']}")
 
-        except requests.RequestException as error:
+        except Exception as error:
             print(f"\nНе удалось обновить факты памяти: {error}\n")
 
         try:

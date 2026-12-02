@@ -52,14 +52,47 @@ def extract_facts(user_message, existing_facts=None):
     )
     response.raise_for_status()
 
-    data = response.json()
-
     try:
+        data = response.json()
         result = json.loads(data["message"]["content"])
-    except (json.JSONDecodeError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError):
         return []
 
-    return result.get("facts", [])
+    if not isinstance(result, dict):
+        return []
+
+    facts = result.get("facts")
+    if not isinstance(facts, list):
+        return []
+
+    allowed_categories = {"profile", "preferences", "projects", "tech", "other"}
+    valid_facts = []
+
+    for fact in facts:
+        if not isinstance(fact, dict):
+            continue
+
+        category = fact.get("category")
+        key = fact.get("key")
+        value = fact.get("value")
+
+        if not all(isinstance(item, str) for item in (category, key, value)):
+            continue
+
+        category = category.strip().lower()
+        key = key.strip()
+        value = value.strip()
+
+        if category not in allowed_categories or not key or not value:
+            continue
+
+        valid_facts.append({
+            "category": category,
+            "key": key,
+            "value": value,
+        })
+
+    return valid_facts
 
 
 if __name__ == "__main__":
