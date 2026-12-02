@@ -6,7 +6,7 @@ from gigachat.models import Chat, Messages, MessagesRole
 load_dotenv()
 
 chat = Chat(
-    model="GigaChat-3-Ultra",
+    model="GigaChat-2",
     messages=[
         Messages(
             role=MessagesRole.USER,
